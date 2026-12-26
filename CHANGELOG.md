@@ -15,7 +15,9 @@ AI mocking: canned servers for the common AI protocols, for testing clients, age
   - **Control headers** `echo-response`, `echo-latency`, `echo-status`, `echo-tool-call`, `echo-tool-arguments`, `echo-usage`, `echo-tools`, `echo-resources`, `echo-prompts`, `echo-x402-amount`
   - **Strict protocol validation**, on by default; `LEYWN_STRICT_AI_VALIDATION=false` switches it off
   - **AI-only OpenAPI** at `/openapi-ai.json` with its own Swagger UI at `/docs/ai`
-  - An AI folder in the Insomnia collection
+  - **Leywn as an MCP server** at `/mcp`: 18 tools exposing identifiers, random data, time, hashing, encoding, formatting, images, request echo and the mock APIs. `LEYWN_MCP_SERVER=false` removes it
+  - **AI Insomnia collection** at `/request-collection/ai`, and AI and MCP server folders in the main one
+  - **After-response tests** on every request in both Insomnia collections
 
   ### Security
   - Request bodies on `/ai` are capped (`LEYWN_AI_MAX_BODY_BYTES`, 256 KiB) and limited to 64 levels of nesting; echoed text, header lists, tool arguments, token counts and latency are all bounded
@@ -23,11 +25,13 @@ AI mocking: canned servers for the common AI protocols, for testing clients, age
   - The one stateful transport (MCP `2024-11-05`) limits open streams (`LEYWN_AI_MAX_SSE_STREAMS`), their lifetime (`LEYWN_AI_SSE_TTL_SECONDS`) and their backlog
   - Added latency shares the existing `LEYWN_MAX_CONCURRENT_DELAYS` ceiling
   - A2A push notifications are refused, so the server never calls a caller-supplied URL
+  - MCP server tools run as in-process requests to the existing endpoints, so their size limits, rate limits and read-only mode apply; names are checked before they become path segments; a browser `Origin` other than `LEYWN_CORS_ORIGIN` is refused
   - The x402 mock quotes a test network and a burn address; it verifies no signature and settles nothing
 
   ### Changed
   - `/openapi.json` is pretty-printed like other JSON responses
   - Both listeners reset the idle timeout when they send (`reset_idle_timeout_on_send`), so server-sent event streams stay open
+  - In the Insomnia collection, mock writes now act on a record the collection creates itself, so it can be run repeatedly
   - Version bumped to `1.2.0`
 
 ---

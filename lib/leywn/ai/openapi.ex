@@ -20,8 +20,7 @@ defmodule Leywn.AI.OpenAPI do
 
     paths =
       Map.filter(spec["paths"], fn {path, _} ->
-        String.starts_with?(path, "/ai/") or path == "/ai/mcp" or path == "/ai/a2a" or
-          path == "/ai/agui"
+        String.starts_with?(path, "/ai/") or path == "/mcp"
       end)
 
     %{
@@ -34,7 +33,10 @@ defmodule Leywn.AI.OpenAPI do
             "Requests are validated strictly unless `LEYWN_STRICT_AI_VALIDATION=false`. The full API is at `/openapi.json`."
       },
       "servers" => spec["servers"],
-      "tags" => Enum.filter(spec["tags"], &String.starts_with?(&1["name"], "AI")),
+      "tags" =>
+        Enum.filter(spec["tags"], fn tag ->
+          String.starts_with?(tag["name"], "AI") or tag["name"] == "MCP server"
+        end),
       "paths" => paths,
       "components" => %{
         "securitySchemes" =>

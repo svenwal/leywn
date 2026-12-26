@@ -15,6 +15,7 @@ defmodule Leywn.AI.MCP do
   import Plug.Conn
   alias Leywn.AI
   alias Leywn.AI.Input
+  alias Leywn.MCPServer
 
   @legacy "2024-11-05"
   @stateless "2026-07-28"
@@ -44,6 +45,44 @@ defmodule Leywn.AI.MCP do
 
   def handle(_),
     do: {:error, 404, "Unsupported MCP version. Supported: #{Enum.join(@versions, ", ")}"}
+
+  # ---- Leywn's own server ----------------------------------------------------
+
+  @doc """
+  One endpoint for every current revision: the version is taken from the
+  request's `_meta`, the `initialize` parameters or the version header.
+  """
+  def serve(%{method: "POST"} = req) do
+    case negotiate(req) do
+      {:ok, version} -> streamable(req, version)
+      :unsupported -> {:error, 400, "Unsupported MCP-Protocol-Version"}
+    end
+  end
+
+  def serve(_), do: {:error, 405, "Method not allowed", [{"allow", "POST"}]}
+
+  defp negotiate(%{json: json} = req) do
+    params = Input.get(json, "params")
+    header = req.conn |> get_req_header("mcp-protocol-version") |> List.first()
+
+    cond do
+      Input.get(Input.get(params, "_meta"), "io.modelcontextprotocol/protocolVersion") ->
+        {:ok, @stateless}
+
+      Input.get(json, "method") == "initialize" ->
+        requested = Input.get(params, "protocolVersion")
+        {:ok, if(requested in @streamable, do: requested, else: List.last(@streamable))}
+
+      header == nil ->
+        {:ok, "2025-03-26"}
+
+      header in @streamable or header == @stateless ->
+        {:ok, header}
+
+      true ->
+        :unsupported
+    end
+  end
 
   # ---- Streamable HTTP -------------------------------------------------------
 
@@ -204,7 +243,11 @@ defmodule Leywn.AI.MCP do
 
   # ---- Methods ---------------------------------------------------------------
 
-  defp capabilities, do: %{tools: %{}, resources: %{}, prompts: %{}, completions: %{}}
+  defp capabilities(%{server: :leywn}), do: %{tools: %{}}
+  defp capabilities(_), do: %{tools: %{}, resources: %{}, prompts: %{}, completions: %{}}
+
+  defp instructions(%{server: :leywn}), do: MCPServer.instructions()
+  defp instructions(_), do: "Leywn mock MCP server. All answers are canned."
   defp server_info, do: %{name: "leywn", version: to_string(Application.spec(:leywn, :vsn))}
 
   defp call(req, version, method, params) do
@@ -240,15 +283,15 @@ defmodule Leywn.AI.MCP do
       {:ok,
        %{
          protocolVersion: version,
-         capabilities: capabilities(),
+         capabilities: capabilities(req),
          serverInfo: server_info(),
-         instructions: "Leywn mock MCP server. All answers are canned."
+         instructions: instructions(req)
        }}
     end
   end
 
-  defp method(_req, @stateless, "server/discover", _) do
-    {:ok, %{supportedVersions: [@stateless], capabilities: capabilities()}}
+  defp method(req, @stateless, "server/discover", _) do
+    {:ok, %{supportedVersions: [@stateless], capabilities: capabilities(req)}}
   end
 
   defp method(_req, @stateless, "subscriptions/listen", params) do
@@ -261,6 +304,20 @@ defmodule Leywn.AI.MCP do
   defp method(_req, version, name, _)
        when version != @stateless and name in ["ping", "logging/setLevel"],
        do: {:ok, %{}}
+
+  defp method(%{server: :leywn}, _, "tools/list", _), do: {:ok, %{tools: MCPServer.tools()}}
+
+  defp method(%{server: :leywn} = req, _, "tools/call", params) do
+    case MCPServer.call(req.conn, params["name"], params["arguments"]) do
+      {:ok, result} -> {:ok, result}
+      :unknown -> {:error, -32602, "Unknown tool"}
+    end
+  end
+
+  # Only tools are offered, so nothing further exists on the real server.
+  defp method(%{server: :leywn}, _, name, _)
+       when name not in ["initialize", "ping"],
+       do: {:error, -32601, "Method not found"}
 
   defp method(req, _, "tools/list", _) do
     tools =
@@ -389,11 +446,11 @@ defmodule Leywn.AI.MCP do
         {:error, 503, "Too many open MCP streams", [{"retry-after", "5"}]}
 
       true ->
-        {:stream, &serve(&1)}
+        {:stream, &serve_stream(&1)}
     end
   end
 
-  defp serve(conn) do
+  defp serve_stream(conn) do
     session = Input.id("")
     {:ok, _} = Registry.register(Leywn.AI.Sessions, session, nil)
     ttl = stream_ttl() * 1000

@@ -71,6 +71,21 @@ defmodule Leywn.Router do
     Leywn.Mock.Handler.handle(conn, rest)
   end
 
+  # ---- Leywn as an MCP server ------------------------------------------------
+
+  match "/mcp" do
+    cond do
+      not Leywn.MCPServer.enabled?() ->
+        Leywn.Respond.send(conn, 404, %{error: "not_found"}, root: "error")
+
+      not Leywn.MCPServer.origin_allowed?(conn) ->
+        Leywn.Respond.send(conn, 403, %{error: "origin_not_allowed"}, root: "error")
+
+      true ->
+        Leywn.AI.server(conn)
+    end
+  end
+
   # ---- AI protocol mocks -----------------------------------------------------
 
   match "/ai/*rest" do
@@ -89,6 +104,19 @@ defmodule Leywn.Router do
     )
     |> Plug.Conn.put_resp_content_type("application/json")
     |> Plug.Conn.send_resp(200, Jason.encode!(collection, pretty: true))
+  end
+
+  get "/request-collection/ai" do
+    conn
+    |> Plug.Conn.put_resp_header(
+      "content-disposition",
+      ~s(attachment; filename="leywn-ai.insomnia.json")
+    )
+    |> Plug.Conn.put_resp_content_type("application/json")
+    |> Plug.Conn.send_resp(
+      200,
+      Jason.encode!(Leywn.InsomniaAICollection.build(Leywn.Servers.base_url(conn)), pretty: true)
+    )
   end
 
   # ---- Health ----------------------------------------------------------------

@@ -49,6 +49,10 @@
     {
       "name": "AI",
       "description": "Mock LLM, MCP, A2A and AG-UI endpoints"
+    },
+    {
+      "name": "MCP server",
+      "description": "Leywn's own features as MCP tools"
     }
   ],
   "paths": {
@@ -12982,6 +12986,106 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "tags": [
+          "MCP server"
+        ],
+        "summary": "Leywn as an MCP server (Streamable HTTP, all current revisions)",
+        "description": "Tools that really do what they say: identifiers, random data, time, hashing, encoding, formatting, images, request echo and the mock APIs. Disable with LEYWN_MCP_SERVER=false.",
+        "parameters": [
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "application/json, text/event-stream"
+            }
+          },
+          {
+            "name": "MCP-Protocol-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "2025-11-25"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "examples": {
+                "list": {
+                  "summary": "List tools",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/list",
+                    "params": {}
+                  }
+                },
+                "call": {
+                  "summary": "Call a tool",
+                  "value": {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {
+                      "name": "generate_uuid",
+                      "arguments": {}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response"
+          },
+          "202": {
+            "description": "Notification accepted"
+          },
+          "400": {
+            "description": "Not compliant"
+          },
+          "403": {
+            "description": "Origin not allowed"
+          },
+          "404": {
+            "description": "Disabled"
+          },
+          "406": {
+            "description": "Accept header incomplete"
+          },
+          "413": {
+            "description": "Body too large"
+          }
+        }
+      }
+    },
+    "/request-collection/ai": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Insomnia collection of the AI endpoints, with result tests",
+        "responses": {
+          "200": {
+            "description": "Insomnia v4 export"
           }
         }
       }

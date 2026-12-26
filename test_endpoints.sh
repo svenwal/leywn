@@ -221,6 +221,10 @@ code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/ai/x402/resource")
 check_code "x402 resource asks for payment" "402" "$code"
 r=$(curl -s "$BASE/openapi-ai.json")
 check "AI-only OpenAPI" '"Leywn AI"' "$r"
+r=$(curl -s -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-11-25' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"encode","arguments":{"codec":"base64","text":"hi"}}}' "$BASE/mcp")
+check "MCP server encodes" 'aGk=' "$r"
+r=$(curl -s "$BASE/request-collection/ai")
+check "AI Insomnia collection" '"name":"Leywn AI"' "$r"
 
 # ---------------------------------------------------------------------------
 echo ""

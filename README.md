@@ -42,6 +42,7 @@ Leywn is an all-in-one demo/test backend for APIs and HTTP services. It gives yo
   - [/hash/* — Hashing](#hash--hashing)
   - [/mocks — Mock REST APIs](#mocks--mock-rest-apis)
   - [/ai — AI protocol mocks](#ai--ai-protocol-mocks)
+  - [/mcp — Leywn as an MCP server](#mcp--leywn-as-an-mcp-server)
 - [Content negotiation](#content-negotiation)
 - [Use cases](#use-cases)
 - [Code structure](#code-structure)
@@ -140,6 +141,7 @@ All settings are controlled through environment variables.
 | `LEYWN_ONLY_JSON` | _(unset)_ | When set to `true`, disable XML content negotiation and always return JSON regardless of the `Accept` header |
 | `LEYWN_CORS_ORIGIN` | `*` | Value of the `Access-Control-Allow-Origin` response header. When set to a specific origin, `Vary: Origin` is sent as well |
 | `LEYWN_MAX_CONCURRENT_DELAYS` | `250` | Maximum number of requests that may be deliberately sleeping at once (`/delay` and the latency of `/chaos-engineering`). Requests over the ceiling get `503` with `Retry-After`. Each listener accepts 1 000 connections, so the default leaves most of them free for everything else |
+| `LEYWN_MCP_SERVER` | `true` | Set to `false` to remove the [MCP server](#mcp--leywn-as-an-mcp-server) at `/mcp` |
 | `LEYWN_STRICT_AI_VALIDATION` | `true` | Set to `false` to accept AI requests that do not comply with their protocol (see [/ai](#ai--ai-protocol-mocks)) |
 | `LEYWN_AI_MAX_BODY_BYTES` | `262144` | Maximum request body on `/ai` endpoints (256 KiB) |
 | `LEYWN_AI_MAX_SSE_STREAMS` | `100` | Maximum open MCP `2024-11-05` streams |
@@ -201,6 +203,7 @@ GET /openapi.json          # the OpenAPI 3.0 specification
 GET /openapi-ai.json       # the same, AI endpoints only
 GET /docs/ai               # Swagger UI for the AI endpoints only
 GET /request-collection    # Insomnia v4 collection covering every endpoint
+GET /request-collection/ai # Insomnia v4 collection of the AI endpoints and /mcp
 ```
 
 Serves an HTML page with a [Swagger UI](https://swagger.io/tools/swagger-ui/) loaded from `/openapi.json`. Use it to explore and try every endpoint interactively.
@@ -208,6 +211,8 @@ Serves an HTML page with a [Swagger UI](https://swagger.io/tools/swagger-ui/) lo
 ```bash
 open http://localhost:4000
 ```
+
+Every request in both collections has an after-response script that checks the result, so **Run collection** in Insomnia (or `inso run collection`) works as a smoke test. The full run makes more writes to the mock APIs than once a minute comfortably allows; raise `LEYWN_MOCK_WRITE_RATE_LIMIT` if you repeat it in quick succession.
 
 `/openapi.json` lists the origin the page was loaded from as its first server entry, so "Try it out" always calls back to the same host — plus any `LEYWN_EXTERNAL_*` URLs you configure. `/request-collection` is served as a download and its `base_url` environment variable is derived the same way.
 
@@ -1092,6 +1097,28 @@ The JWT prefix checks the token's format only, and the x402 mock verifies no sig
 
 ---
 
+### /mcp — Leywn as an MCP server
+
+Point an MCP client at `http://localhost:4000/mcp` and an agent can use Leywn's features as tools. These are real tools, unlike the canned ones under `/ai/mcp`.
+
+```bash
+claude mcp add --transport http leywn http://localhost:4000/mcp
+```
+
+| Tool | Does |
+|---|---|
+| `generate_uuid`, `random_value` | identifiers and random test data |
+| `current_time`, `caller_ip`, `server_health` | time in any timezone, caller address, status |
+| `hash`, `encode`, `decode`, `format_text` | SHA-256/MD5, Base64/hex/URL/ROT13/JWT, JSON/YAML/XML and case conversion |
+| `echo_request` | what the server received, handy for seeing what a gateway adds |
+| `color_image`, `delay` | a PNG (up to 512 px), a pause (up to 5 s) |
+| `mock_list_apis`, `mock_describe`, `mock_read` | explore the mock APIs |
+| `mock_create`, `mock_update`, `mock_delete` | change them (absent when `LEYWN_MOCK_READONLY=true`) |
+
+The server needs no credentials, like the HTTP endpoints behind it, and every limit of those endpoints applies to the tools, including the mock write rate limit. Switch it off with `LEYWN_MCP_SERVER=false`.
+
+---
+
 ## Content negotiation
 
 Every endpoint defaults to JSON. Pass `Accept: application/xml` to receive an XML response instead.
@@ -1224,6 +1251,8 @@ lib/
         ├── inflect.ex   # Collection name -> singular, for foreign keys and schema names
         ├── handler.ex   # Every route under /mocks
         └── openapi.ex   # Renders a mock's OpenAPI from its own data
+    ├── mcp_server.ex    # Leywn's features as MCP tools (/mcp)
+    ├── insomnia*.ex     # Insomnia collections, their builders and result checks
     ├── ai.ex            # /ai entry point: auth, limits, latency, errors, delivery
     └── ai/              # AI protocol mocks
         ├── input.ex     # echo-* headers, limits, strict validation

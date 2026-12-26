@@ -188,10 +188,13 @@ defmodule Leywn.AISlimOpenAPITest do
     full = json(get("/openapi.json"))["paths"]
     slim = json(get("/openapi-ai.json"))
 
-    ai = Enum.filter(full, fn {path, _} -> String.starts_with?(path, "/ai/") end) |> Map.new()
+    ai =
+      Enum.filter(full, fn {path, _} -> String.starts_with?(path, "/ai/") or path == "/mcp" end)
+      |> Map.new()
+
     assert slim["paths"] == ai
     assert slim["info"]["title"] == "Leywn AI"
-    assert Enum.all?(slim["tags"], &String.starts_with?(&1["name"], "AI"))
+    assert Enum.all?(slim["tags"], &(&1["name"] =~ ~r/^(AI|MCP server)/))
     refute Map.has_key?(slim["paths"], "/echo")
   end
 

@@ -1,6 +1,9 @@
 defmodule Leywn.InsomniaCollection do
   @moduledoc "Generates an Insomnia v4 export collection covering all Leywn endpoints."
 
+  import Leywn.Insomnia,
+    only: [header: 2, content_type: 1, bearer: 1, text_body: 1, json_body: 1]
+
   @jwt_example "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9" <>
                  ".eyJzdWIiOiJ1c2VyMTIzIiwibmFtZSI6IkFsaWNlIiwiaWF0IjoxNzAwMDAwMDAwfQ" <>
                  ".fakesignature"
@@ -11,22 +14,17 @@ defmodule Leywn.InsomniaCollection do
   scheme and host the user actually reached Leywn on.
   """
   def build(base_url) when is_binary(base_url) do
-    %{
-      "_type" => "export",
-      "__export_format" => 4,
-      "__export_date" => DateTime.utc_now() |> DateTime.to_iso8601(),
-      "__export_source" => "leywn",
-      "resources" => resources(base_url)
-    }
+    Leywn.Insomnia.export(
+      "wrk_leywn",
+      "Leywn",
+      "Last Echo You Will Need — complete request collection. Every request tests its result.",
+      base_url,
+      Leywn.Insomnia.ordered(resources())
+    )
   end
 
-  # ---------------------------------------------------------------------------
-  # Top-level resources
-  # ---------------------------------------------------------------------------
-
-  defp resources(base_url) do
-    [workspace(), environment(base_url)] ++
-      folder_utility() ++
+  defp resources do
+    folder_utility() ++
       folder_echo() ++
       folder_chaos() ++
       folder_auth() ++
@@ -35,28 +33,9 @@ defmodule Leywn.InsomniaCollection do
       folder_format() ++
       folder_codec() ++
       folder_hash() ++
+      folder_mocks() ++
       folder_ai() ++
-      folder_mocks()
-  end
-
-  defp workspace do
-    %{
-      "_id" => "wrk_leywn",
-      "_type" => "workspace",
-      "parentId" => nil,
-      "name" => "Leywn",
-      "description" => "Last Echo You Will Need — complete request collection"
-    }
-  end
-
-  defp environment(base_url) do
-    %{
-      "_id" => "env_leywn_base",
-      "_type" => "environment",
-      "parentId" => "wrk_leywn",
-      "name" => "Base Environment",
-      "data" => %{"base_url" => base_url}
-    }
+      folder_mcp_server()
   end
 
   # ---------------------------------------------------------------------------
@@ -536,7 +515,8 @@ defmodule Leywn.InsomniaCollection do
         "GET",
         "/mocks/#{mock.name}",
         "fld_mocks",
-        description: "Collections, record counts and the write limits in force"
+        description: "Collections, record counts and the write limits in force",
+        checks: [{:has, "collections"}]
       ),
       req(
         "req_mock_#{slug}_spec",
@@ -544,7 +524,8 @@ defmodule Leywn.InsomniaCollection do
         "GET",
         "/mocks/#{mock.name}/openapi.json",
         "fld_mocks",
-        description: "The OpenAPI document generated for this mock"
+        description: "The OpenAPI document generated for this mock",
+        checks: [{:has, "openapi"}, {:has, "paths"}]
       )
     ]
 
@@ -555,40 +536,58 @@ defmodule Leywn.InsomniaCollection do
     base = "/mocks/#{mock.name}/#{collection}"
     id = first_id(mock, collection)
     prefix = "req_mock_#{slug}_#{slug(collection)}"
+    created = "created_#{slug}_#{slug(collection)}"
 
     list = [
       req(prefix, "GET #{base}", "GET", "#{base}?_limit=10", "fld_mocks",
         description:
-          "First 10 records. Add `_page`, `_sort`, `_order`, or any field name to filter."
+          "First 10 records. Add `_page`, `_sort`, `_order`, or any field name to filter.",
+        checks: [{:js, "body is a list", "Array.isArray(insomnia.response.json())"}]
       )
     ]
 
     item =
       if id do
         [
-          req("#{prefix}_item", "GET #{base}/#{id}", "GET", "#{base}/#{id}", "fld_mocks"),
-          req("#{prefix}_patch", "PATCH #{base}/#{id}", "PATCH", "#{base}/#{id}", "fld_mocks",
-            headers: [content_type("application/json")],
-            body: json_body(patch_example(mock, collection)),
-            description: "Held in memory only, and forgotten once its lease expires"
-          ),
-          req("#{prefix}_delete", "DELETE #{base}/#{id}", "DELETE", "#{base}/#{id}", "fld_mocks",
-            description: "The record reappears once the deletion expires"
+          req("#{prefix}_item", "GET #{base}/#{id}", "GET", "#{base}/#{id}", "fld_mocks",
+            checks: [{:has, "id"}]
           )
         ]
       else
         []
       end
 
-    create = [
-      req("#{prefix}_create", "POST #{base}", "POST", base, "fld_mocks",
-        headers: [content_type("application/json")],
-        body: json_body(create_example(mock, collection)),
-        description: "An id is generated when the body does not supply one"
-      )
-    ]
+    writes =
+      if Leywn.Mock.Config.readonly?() do
+        []
+      else
+        record = "#{base}/{{ #{created} }}"
 
-    list ++ item ++ create
+        [
+          req("#{prefix}_create", "POST #{base}", "POST", base, "fld_mocks",
+            headers: [content_type("application/json")],
+            body: json_body(create_example(mock, collection)),
+            description: "An id is generated when the body does not supply one",
+            status: 201,
+            checks: [{:has, "id"}, {:header, "location"}],
+            after: [
+              "insomnia.environment.set('#{created}', String(insomnia.response.json().id));"
+            ]
+          ),
+          req("#{prefix}_patch", "PATCH #{base}/{id}", "PATCH", record, "fld_mocks",
+            headers: [content_type("application/json")],
+            body: json_body(patch_example(mock, collection)),
+            description: "Held in memory only, and forgotten once its lease expires",
+            checks: [{:has, "id"}]
+          ),
+          req("#{prefix}_delete", "DELETE #{base}/{id}", "DELETE", record, "fld_mocks",
+            description: "Removes the record created above",
+            checks: [{:has, "id"}]
+          )
+        ]
+      end
+
+    list ++ item ++ writes
   end
 
   defp first_id(mock, collection) do
@@ -685,50 +684,29 @@ defmodule Leywn.InsomniaCollection do
   end
 
   # ---------------------------------------------------------------------------
-  # Builders
+  # Leywn's own MCP server
   # ---------------------------------------------------------------------------
 
-  defp folder(id, name, description \\ "") do
-    %{
-      "_id" => id,
-      "_type" => "request_group",
-      "parentId" => "wrk_leywn",
-      "name" => name,
-      "description" => description
-    }
+  defp folder_mcp_server do
+    if Leywn.MCPServer.enabled?(),
+      do:
+        [folder("fld_mcp_server", "MCP server")] ++ Leywn.InsomniaMCP.requests("fld_mcp_server"),
+      else: []
   end
 
+  defp folder(id, name, description \\ ""),
+    do: Leywn.Insomnia.folder(id, name, "wrk_leywn", description)
+
+  # Expected results of the fixed requests live in Leywn.InsomniaChecks, keyed
+  # by request id.
   defp req(id, name, method, path, parent_id, opts \\ []) do
-    %{
-      "_id" => id,
-      "_type" => "request",
-      "parentId" => parent_id,
-      "name" => name,
-      "method" => method,
-      "url" => "{{ base_url }}#{path}",
-      "description" => Keyword.get(opts, :description, ""),
-      "headers" => Keyword.get(opts, :headers, []),
-      "body" => Keyword.get(opts, :body, %{}),
-      "authentication" => Keyword.get(opts, :auth, %{})
-    }
+    opts = Keyword.merge(Leywn.InsomniaChecks.for_request(id), opts)
+    Leywn.Insomnia.req(id, name, method, path, parent_id, opts)
   end
-
-  # ---------------------------------------------------------------------------
-  # Header / body / auth helpers
-  # ---------------------------------------------------------------------------
-
-  defp header(name, value), do: %{"name" => name, "value" => value}
-  defp content_type(ct), do: header("Content-Type", ct)
-  defp bearer(token), do: header("Authorization", "Bearer #{token}")
 
   defp basic_auth(username, password) do
     %{"type" => "basic", "username" => username, "password" => password}
   end
-
-  defp text_body(text), do: %{"mimeType" => "text/plain", "text" => text}
-
-  defp json_body(json_str),
-    do: %{"mimeType" => "application/json", "text" => json_str}
 
   defp form_body(pairs),
     do: %{

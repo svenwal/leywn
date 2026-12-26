@@ -50,6 +50,16 @@ defmodule Leywn.AI do
     end
   end
 
+  @doc "Leywn's own MCP server at `/mcp`: the same plumbing, without the mock controls."
+  def server(conn) do
+    req = conn |> request(:open, :mcp, []) |> Map.put(:server, :leywn)
+
+    case read_json(conn, req) do
+      {:ok, conn, req} -> deliver(conn, req, :mcp, MCP.serve(req))
+      error -> deliver(conn, req, :mcp, error)
+    end
+  end
+
   defp split_mode([first | rest]) when is_map_key(@modes, first), do: {@modes[first], rest}
   defp split_mode(segments), do: {:open, segments}
 
@@ -66,20 +76,7 @@ defmodule Leywn.AI do
   # The request map is built in stages; a failed stage short-circuits with a
   # reply, using whatever is already known to format the error.
   defp run(conn, mode, family, rest) do
-    req = %{
-      conn: conn,
-      mode: mode,
-      family: family,
-      path: rest,
-      method: conn.method,
-      strict: strict?(),
-      json: nil,
-      raw: "",
-      echo: %{},
-      latency: nil,
-      force_status: nil,
-      payment: nil
-    }
+    req = request(conn, mode, family, rest)
 
     with :ok <- known(family, mode),
          {:ok, req} <- authorize(conn, req),
@@ -90,6 +87,24 @@ defmodule Leywn.AI do
       {:error, _, _} = error -> {conn, req, error}
       {:error, _, _, _} = error -> {conn, req, error}
     end
+  end
+
+  defp request(conn, mode, family, rest) do
+    %{
+      conn: conn,
+      mode: mode,
+      family: family,
+      server: :mock,
+      path: rest,
+      method: conn.method,
+      strict: strict?(),
+      json: nil,
+      raw: "",
+      echo: %{},
+      latency: nil,
+      force_status: nil,
+      payment: nil
+    }
   end
 
   defp known(:unknown, _mode), do: {:error, 404, "Unknown AI endpoint"}
