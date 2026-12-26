@@ -32,7 +32,7 @@ AI mocking: canned servers for the common AI protocols, for testing clients, age
   - `/openapi.json` is pretty-printed like other JSON responses
   - Both listeners reset the idle timeout when they send (`reset_idle_timeout_on_send`), so server-sent event streams stay open
   - In the Insomnia collection, mock writes now act on a record the collection creates itself, so it can be run repeatedly
-  - The home page header is now a single sentence, with links to the documentation
+  - The home page header and the OpenAPI description are now a single sentence each, with links to the documentation
   - Documentation moved to its own site, <https://docs.leywn.org>, linked from the home page, README and OpenAPI (`externalDocs`)
   - README: corrected the build-from-source directory and the size limit of `/image/color`
   - Version bumped to `1.2.0`
