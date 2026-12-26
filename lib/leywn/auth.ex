@@ -75,7 +75,8 @@ defmodule Leywn.Auth do
 
   defp secure_equal?(_, _), do: false
 
-  defp check_jwt(conn) do
+  @doc false
+  def check_jwt(conn) do
     with [auth | _] <- get_req_header(conn, "authorization"),
          "Bearer " <> token <- auth,
          [header_b64, payload_b64, _sig] <- String.split(token, "."),

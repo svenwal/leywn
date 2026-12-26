@@ -48,15 +48,17 @@ defmodule Leywn.Router do
   end
 
   get "/openapi.json" do
-    spec =
-      Application.app_dir(:leywn, "priv/openapi.json")
-      |> File.read!()
-      |> Jason.decode!()
-      |> Map.put("servers", Leywn.Servers.servers(conn))
+    send_spec(conn, Leywn.AI.OpenAPI.expand(main_spec(conn)))
+  end
 
+  get "/openapi-ai.json" do
+    send_spec(conn, Leywn.AI.OpenAPI.ai_only(main_spec(conn)))
+  end
+
+  get "/docs/ai" do
     conn
-    |> Plug.Conn.put_resp_content_type("application/json")
-    |> Plug.Conn.send_resp(200, Jason.encode!(spec, pretty: true))
+    |> Plug.Conn.put_resp_content_type("text/html")
+    |> Plug.Conn.send_resp(200, ai_html(mock_links(conn)))
   end
 
   # ---- Mocks -----------------------------------------------------------------
@@ -67,6 +69,12 @@ defmodule Leywn.Router do
 
   match "/mocks/*rest" do
     Leywn.Mock.Handler.handle(conn, rest)
+  end
+
+  # ---- AI protocol mocks -----------------------------------------------------
+
+  match "/ai/*rest" do
+    Leywn.AI.handle(conn, rest)
   end
 
   # ---- Insomnia collection ---------------------------------------------------
@@ -562,6 +570,19 @@ defmodule Leywn.Router do
     )
   end
 
+  defp main_spec(conn) do
+    Application.app_dir(:leywn, "priv/openapi.json")
+    |> File.read!()
+    |> Jason.decode!()
+    |> Map.put("servers", Leywn.Servers.servers(conn))
+  end
+
+  defp send_spec(conn, spec) do
+    conn
+    |> Plug.Conn.put_resp_content_type("application/json")
+    |> Plug.Conn.send_resp(200, Jason.encode!(spec, pretty: true))
+  end
+
   defp collection_url(conn), do: Leywn.Servers.base_url(conn) <> "/request-collection"
 
   # The home page and every mock page carry the same set of links, so a reader
@@ -584,5 +605,12 @@ defmodule Leywn.Router do
     :mock_html,
     Path.join(__DIR__, "../../priv/templates/mock.html.eex"),
     [:mock_name, :spec_url, :mock_links]
+  )
+
+  EEx.function_from_file(
+    :defp,
+    :ai_html,
+    Path.join(__DIR__, "../../priv/templates/ai.html.eex"),
+    [:mock_links]
   )
 end

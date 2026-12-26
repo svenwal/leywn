@@ -41,6 +41,7 @@ Leywn is an all-in-one demo/test backend for APIs and HTTP services. It gives yo
   - [/encode and /decode — Codec](#encode-and-decode--codec)
   - [/hash/* — Hashing](#hash--hashing)
   - [/mocks — Mock REST APIs](#mocks--mock-rest-apis)
+  - [/ai — AI protocol mocks](#ai--ai-protocol-mocks)
 - [Content negotiation](#content-negotiation)
 - [Use cases](#use-cases)
 - [Code structure](#code-structure)
@@ -139,6 +140,10 @@ All settings are controlled through environment variables.
 | `LEYWN_ONLY_JSON` | _(unset)_ | When set to `true`, disable XML content negotiation and always return JSON regardless of the `Accept` header |
 | `LEYWN_CORS_ORIGIN` | `*` | Value of the `Access-Control-Allow-Origin` response header. When set to a specific origin, `Vary: Origin` is sent as well |
 | `LEYWN_MAX_CONCURRENT_DELAYS` | `250` | Maximum number of requests that may be deliberately sleeping at once (`/delay` and the latency of `/chaos-engineering`). Requests over the ceiling get `503` with `Retry-After`. Each listener accepts 1 000 connections, so the default leaves most of them free for everything else |
+| `LEYWN_STRICT_AI_VALIDATION` | `true` | Set to `false` to accept AI requests that do not comply with their protocol (see [/ai](#ai--ai-protocol-mocks)) |
+| `LEYWN_AI_MAX_BODY_BYTES` | `262144` | Maximum request body on `/ai` endpoints (256 KiB) |
+| `LEYWN_AI_MAX_SSE_STREAMS` | `100` | Maximum open MCP `2024-11-05` streams |
+| `LEYWN_AI_SSE_TTL_SECONDS` | `300` | Lifetime of an MCP `2024-11-05` stream |
 | `LEYWN_EXTERNAL_HTTP_URL` | _(unset)_ | Public HTTP base URL when running behind a reverse proxy; used in the OpenAPI `servers` list and the Insomnia collection |
 | `LEYWN_EXTERNAL_HTTPS_URL` | _(unset)_ | Public HTTPS base URL when running behind a reverse proxy; preferred over the HTTP one |
 | `LEYWN_NAMES_FILE` | `priv/names.txt` | Path to the name list backing `/random/name` and `/random/email` (one name per line, `#` comments allowed) |
@@ -185,7 +190,7 @@ docker run -e LEYWN_PORT=8080 -e LEYWN_TLS_PORT=8443 -p 8080:8080 -p 8443:8443 l
 
 ## Endpoints
 
-All endpoints support JSON (default) and XML responses via content negotiation — see [Content negotiation](#content-negotiation).
+All endpoints support JSON (default) and XML responses via content negotiation — see [Content negotiation](#content-negotiation). The [AI mocks](#ai--ai-protocol-mocks) are the exception: they speak their protocol's own format.
 
 ### / — Swagger UI
 
@@ -193,6 +198,8 @@ All endpoints support JSON (default) and XML responses via content negotiation �
 GET /            # home page with embedded Swagger UI
 GET /docs        # alias for /
 GET /openapi.json          # the OpenAPI 3.0 specification
+GET /openapi-ai.json       # the same, AI endpoints only
+GET /docs/ai               # Swagger UI for the AI endpoints only
 GET /request-collection    # Insomnia v4 collection covering every endpoint
 ```
 
@@ -218,7 +225,7 @@ Returns server status, version, and uptime. Suitable for use as a Kubernetes liv
 
 ```bash
 curl http://localhost:4000/health
-# {"status":"ok","version":"1.1.1","uptime_seconds":42}
+# {"status":"ok","version":"1.2.0","uptime_seconds":42}
 ```
 
 ---
@@ -1030,6 +1037,61 @@ Both bookings are immediately visible through their relations — `/mocks/flight
 
 ---
 
+### /ai — AI protocol mocks
+
+Canned LLM, MCP, A2A and AG-UI servers for testing AI clients, agents and gateways without a model or an API bill. The full reference is in the Swagger UI at `/docs/ai`.
+
+| Path | Speaks |
+|---|---|
+| `/ai/llm/openai`, `/ai/llm/azure`, `/ai/llm/mistral` | OpenAI Chat Completions, Responses, embeddings, images, models |
+| `/ai/llm/anthropic` | Anthropic Messages |
+| `/ai/llm/gemini` | Google Gemini |
+| `/ai/llm/ollama` | Ollama |
+| `/ai/mcp/{version}` | MCP `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25`, `2026-07-28` |
+| `/ai/a2a` | Agent2Agent 1.0 and 0.3 |
+| `/ai/agui` | AG-UI |
+
+Each is also served behind `/ai/jwt/…` (any well-formed JWT), `/ai/key-auth/…` (key `my-key`, wherever the client puts it) and `/ai/x402/…` (mock payment).
+
+```bash
+# Chat completion; point an OpenAI SDK at http://localhost:4000/ai/llm/openai/v1
+curl http://localhost:4000/ai/llm/openai/v1/chat/completions \
+  -H 'content-type: application/json' \
+  -d '{"model":"gpt-4o","messages":[{"role":"user","content":"Hi"}]}'
+
+# Choose the answer, stream it and add latency
+curl -N http://localhost:4000/ai/key-auth/llm/anthropic/v1/messages \
+  -H 'x-api-key: my-key' -H 'anthropic-version: 2023-06-01' \
+  -H 'content-type: application/json' \
+  -H 'echo-response: Bonjour' -H 'echo-latency: 200-800' \
+  -d '{"model":"claude-sonnet-5","max_tokens":100,"stream":true,"messages":[{"role":"user","content":"Hi"}]}'
+
+# MCP tools with names of your choosing
+curl http://localhost:4000/ai/mcp/2025-11-25 \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -H 'mcp-protocol-version: 2025-11-25' -H 'echo-tools: get_weather,book_flight' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+
+# x402: the price arrives in the PAYMENT-REQUIRED header
+curl -i http://localhost:4000/ai/x402/resource
+```
+
+| Header | Effect |
+|---|---|
+| `echo-response` | The answer text (max 4 KB, percent-encode line breaks) |
+| `echo-latency` | Delay in ms: `500` or `200-800` (max 30 s) |
+| `echo-status` | Fail with this status (400–599) in the provider's error format |
+| `echo-tool-call`, `echo-tool-arguments` | Answer with a tool call |
+| `echo-usage` | Token usage as `<input>,<output>` |
+| `echo-tools`, `echo-resources`, `echo-prompts` | MCP listings, comma separated |
+| `echo-x402-amount` | x402 price |
+
+Requests are validated against their protocol and refused if they do not comply; `LEYWN_STRICT_AI_VALIDATION=false` switches that off. Limits and authentication always apply.
+
+The JWT prefix checks the token's format only, and the x402 mock verifies no signature and settles nothing: both exist to exercise clients, not to protect anything.
+
+---
+
 ## Content negotiation
 
 Every endpoint defaults to JSON. Pass `Accept: application/xml` to receive an XML response instead.
@@ -1162,6 +1224,18 @@ lib/
         ├── inflect.ex   # Collection name -> singular, for foreign keys and schema names
         ├── handler.ex   # Every route under /mocks
         └── openapi.ex   # Renders a mock's OpenAPI from its own data
+    ├── ai.ex            # /ai entry point: auth, limits, latency, errors, delivery
+    └── ai/              # AI protocol mocks
+        ├── input.ex     # echo-* headers, limits, strict validation
+        ├── openai.ex    # OpenAI, Azure OpenAI, Mistral
+        ├── anthropic.ex # Anthropic Messages
+        ├── gemini.ex    # Google Gemini
+        ├── ollama.ex    # Ollama
+        ├── mcp.ex       # Model Context Protocol, all revisions
+        ├── a2a.ex       # Agent2Agent
+        ├── agui.ex      # AG-UI
+        ├── x402.ex      # Mock x402 paywall
+        └── openapi.ex   # Prefix variants and the AI-only document
 
 config/
 ├── config.exs           # Compile-time defaults
@@ -1177,7 +1251,8 @@ priv/
 │   └── flightbooking/db.json
 ├── templates/
 │   ├── home.html.eex    # home page, compiled into the router at build time
-│   └── mock.html.eex    # per-mock Swagger UI page
+│   ├── mock.html.eex    # per-mock Swagger UI page
+│   └── ai.html.eex      # AI-only Swagger UI page
 └── images/
     ├── leywn.png
     ├── leywn.jpeg

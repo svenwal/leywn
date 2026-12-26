@@ -204,6 +204,26 @@ check "GET /openapi.json contains paths" '"paths"' "$r"
 
 # ---------------------------------------------------------------------------
 echo ""
+echo "--- AI mocks ---"
+
+CHAT='{"model":"m","messages":[{"role":"user","content":"hi"}]}'
+r=$(curl -s -H 'content-type: application/json' -d "$CHAT" "$BASE/ai/llm/openai/v1/chat/completions")
+check "OpenAI chat returns the greeting" "artificial intelligence" "$r"
+r=$(curl -s -H 'content-type: application/json' -d '{}' "$BASE/ai/llm/openai")
+check "OpenAI rejects a non-compliant request" '"invalid_request_error"' "$r"
+code=$(curl -s -o /dev/null -w "%{http_code}" -H 'content-type: application/json' -d "$CHAT" "$BASE/ai/key-auth/llm/openai")
+check_code "AI key-auth without a key returns 401" "401" "$code"
+r=$(curl -s -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' -H 'mcp-protocol-version: 2025-11-25' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' "$BASE/ai/mcp/2025-11-25")
+check "MCP lists tools" '"name":"echo"' "$r"
+r=$(curl -s "$BASE/ai/a2a/.well-known/agent-card.json")
+check "A2A agent card" '"supportedInterfaces"' "$r"
+code=$(curl -s -o /dev/null -w "%{http_code}" "$BASE/ai/x402/resource")
+check_code "x402 resource asks for payment" "402" "$code"
+r=$(curl -s "$BASE/openapi-ai.json")
+check "AI-only OpenAPI" '"Leywn AI"' "$r"
+
+# ---------------------------------------------------------------------------
+echo ""
 echo "--- 404 ---"
 
 r=$(curl -s "$BASE/nonexistent")

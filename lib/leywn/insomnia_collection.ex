@@ -35,6 +35,7 @@ defmodule Leywn.InsomniaCollection do
       folder_format() ++
       folder_codec() ++
       folder_hash() ++
+      folder_ai() ++
       folder_mocks()
   end
 
@@ -623,6 +624,65 @@ defmodule Leywn.InsomniaCollection do
   # Insomnia resource ids have to be unique and stable; collection names may
   # contain characters that would collide once concatenated.
   defp slug(name), do: String.replace(name, ~r/[^A-Za-z0-9]/, "_")
+
+  # ---------------------------------------------------------------------------
+  # AI mocks
+  # ---------------------------------------------------------------------------
+
+  defp folder_ai do
+    chat = %{model: "gpt-4o", messages: [%{role: "user", content: "Hi"}]}
+    rpc = %{jsonrpc: "2.0", id: 1, method: "tools/list"}
+
+    a2a = %{
+      jsonrpc: "2.0",
+      id: 1,
+      method: "SendMessage",
+      params: %{message: %{messageId: "m1", role: "ROLE_USER", parts: [%{text: "Hi"}]}}
+    }
+
+    agui = %{threadId: "t1", runId: "r1", messages: [%{id: "1", role: "user", content: "Hi"}]}
+
+    [folder("fld_ai", "AI mocks")] ++
+      [
+        ai_req("openai", "OpenAI chat", "/ai/llm/openai/v1/chat/completions", chat),
+        ai_req(
+          "openai_key",
+          "OpenAI chat with API key, streamed",
+          "/ai/key-auth/llm/openai/v1/chat/completions",
+          Map.put(chat, :stream, true),
+          [header("apikey", "my-key")]
+        ),
+        ai_req(
+          "anthropic",
+          "Anthropic message",
+          "/ai/llm/anthropic/v1/messages",
+          Map.merge(chat, %{model: "claude-sonnet-5", max_tokens: 100}),
+          [header("anthropic-version", "2023-06-01")]
+        ),
+        ai_req(
+          "gemini",
+          "Gemini generateContent",
+          "/ai/llm/gemini/v1beta/models/gemini-2.5-flash:generateContent",
+          %{contents: [%{role: "user", parts: [%{text: "Hi"}]}]}
+        ),
+        ai_req("ollama", "Ollama chat", "/ai/llm/ollama/api/chat", chat),
+        ai_req("mcp", "MCP tools/list", "/ai/mcp/2025-11-25", rpc, [
+          header("Accept", "application/json, text/event-stream"),
+          header("MCP-Protocol-Version", "2025-11-25"),
+          header("echo-tools", "get_weather,book_flight")
+        ]),
+        ai_req("a2a", "A2A SendMessage", "/ai/a2a", a2a, [header("A2A-Version", "1.0")]),
+        ai_req("agui", "AG-UI run", "/ai/agui", agui, [header("echo-response", "Bonjour")]),
+        req("req_ai_x402", "GET /ai/x402/resource (402)", "GET", "/ai/x402/resource", "fld_ai")
+      ]
+  end
+
+  defp ai_req(id, name, path, body, headers \\ []) do
+    req("req_ai_#{id}", name, "POST", path, "fld_ai",
+      headers: [content_type("application/json") | headers],
+      body: json_body(Jason.encode!(body, pretty: true))
+    )
+  end
 
   # ---------------------------------------------------------------------------
   # Builders

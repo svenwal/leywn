@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Leywn",
-    "description": "Last Echo You Will Need — an all-in-one demo backend for APIs and services.\n\nAll endpoints support content negotiation: include `Accept: application/xml` to receive XML instead of the default JSON. Set `LEYWN_ONLY_JSON=true` to disable XML and always return JSON.\n\nCORS headers are added to every response. Set `LEYWN_CORS_ORIGIN` to restrict the allowed origin (default: `*`).\n\nMock REST APIs are served under `/mocks` from JSON files — one folder per mock. Each renders its own OpenAPI at `/mocks/{mock}/openapi.json` with a Swagger UI page at `/docs/mocks/{mock}`, both linked from the home page.",
-    "version": "1.1.1"
+    "description": "Last Echo You Will Need — an all-in-one demo backend for APIs and services.\n\nAll endpoints support content negotiation: include `Accept: application/xml` to receive XML instead of the default JSON. Set `LEYWN_ONLY_JSON=true` to disable XML and always return JSON.\n\nCORS headers are added to every response. Set `LEYWN_CORS_ORIGIN` to restrict the allowed origin (default: `*`).\n\nMock REST APIs are served under `/mocks` from JSON files — one folder per mock. Each renders its own OpenAPI at `/mocks/{mock}/openapi.json` with a Swagger UI page at `/docs/mocks/{mock}`, both linked from the home page.\n\n**AI protocol mocks** live under `/ai` (LLM provider APIs, MCP, A2A, AG-UI). Each is also served under `/ai/jwt/…`, `/ai/key-auth/…` and `/ai/x402/…`. They speak their protocol's own wire format (JSON, SSE or NDJSON) — there is no XML negotiation. Requests are validated strictly unless `LEYWN_STRICT_AI_VALIDATION=false`.",
+    "version": "1.2.0"
   },
   "tags": [
     {
@@ -45,6 +45,10 @@
     {
       "name": "Mock",
       "description": "Mock REST APIs served from JSON files — one per folder under the mocks directory"
+    },
+    {
+      "name": "AI",
+      "description": "Mock LLM, MCP, A2A and AG-UI endpoints"
     }
   ],
   "paths": {
@@ -7700,6 +7704,5282 @@
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/docs/ai": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Swagger UI for the AI endpoints only",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/openapi-ai.json": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAPI document of the AI endpoints only",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/ai/llm/openai": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI chat completion (short form)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "gpt-4o",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/openai/v1/chat/completions": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI Chat Completions",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "gpt-4o",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/openai/v1/responses": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI Responses",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "gpt-4o",
+                "input": "Hi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/openai/v1/embeddings": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI embeddings (deterministic)",
+        "parameters": [
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "text-embedding-3-small",
+                "input": "Hi",
+                "dimensions": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/openai/v1/images/generations": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI image generation (the Leywn logo)",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "prompt": "a logo",
+                "response_format": "url"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/openai/v1/models": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI model list",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/openai/v1/models/{model}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "OpenAI model",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/deployments/{deployment}/chat/completions": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI chat completion",
+        "parameters": [
+          {
+            "name": "deployment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "2024-10-21"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/deployments/{deployment}/embeddings": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI embeddings",
+        "parameters": [
+          {
+            "name": "deployment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "2024-10-21"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "input": "Hi",
+                "dimensions": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/deployments/{deployment}/images/generations": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI image generation",
+        "parameters": [
+          {
+            "name": "deployment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          },
+          {
+            "name": "api-version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "2024-10-21"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "prompt": "a logo"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/mistral/v1/chat/completions": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Mistral chat completion",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "mistral-small-latest",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/mistral/v1/embeddings": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Mistral embeddings",
+        "parameters": [
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "mistral-embed",
+                "input": "Hi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/mistral/v1/models": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Mistral model list",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/anthropic": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Anthropic message (short form)",
+        "parameters": [
+          {
+            "name": "anthropic-version",
+            "in": "header",
+            "required": true,
+            "description": "Required in strict mode",
+            "schema": {
+              "type": "string",
+              "default": "2023-06-01"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "claude-sonnet-5",
+                "max_tokens": 100,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/anthropic/v1/messages": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Anthropic Messages",
+        "parameters": [
+          {
+            "name": "anthropic-version",
+            "in": "header",
+            "required": true,
+            "description": "Required in strict mode",
+            "schema": {
+              "type": "string",
+              "default": "2023-06-01"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "claude-sonnet-5",
+                "max_tokens": 100,
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/anthropic/v1/messages/count_tokens": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Anthropic token count",
+        "parameters": [
+          {
+            "name": "anthropic-version",
+            "in": "header",
+            "required": true,
+            "description": "Required in strict mode",
+            "schema": {
+              "type": "string",
+              "default": "2023-06-01"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "claude-sonnet-5",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/anthropic/v1/models": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Anthropic model list",
+        "parameters": [
+          {
+            "name": "anthropic-version",
+            "in": "header",
+            "required": true,
+            "description": "Required in strict mode",
+            "schema": {
+              "type": "string",
+              "default": "2023-06-01"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini generateContent (short form)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini model list",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models/{model}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini model",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models/{model}:generateContent": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini generateContent",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models/{model}:streamGenerateContent": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini streaming (SSE with alt=sse, otherwise a JSON array)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          },
+          {
+            "name": "alt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sse"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models/{model}:countTokens": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini token count",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models/{model}:embedContent": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini embedding",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "content": {
+                  "parts": [
+                    {
+                      "text": "Hi"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/ollama": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Ollama chat (short form)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "llama3.2",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ],
+                "stream": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/ollama/api/chat": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Ollama chat (NDJSON stream unless stream is false)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "llama3.2",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ],
+                "stream": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/ollama/api/generate": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Ollama generate",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "llama3.2",
+                "prompt": "Hi",
+                "stream": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/ollama/api/embed": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Ollama embeddings",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "nomic-embed-text",
+                "input": "Hi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/ollama/api/tags": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Ollama model list",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/ollama/api/version": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Ollama version",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/mcp": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Supported MCP protocol versions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/mcp/2024-11-05": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2024-11-05: open the SSE stream",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/mcp/2024-11-05/messages": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2024-11-05: send a message; the answer arrives on the stream",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Text returned by tools/call, resources/read and prompts/get",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tools",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated tool names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-resources",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated resource names or URIs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-prompts",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated prompt names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          },
+          {
+            "name": "sessionId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/mcp/2025-03-26": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2025-03-26 (Streamable HTTP)",
+        "parameters": [
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "application/json, text/event-stream"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Text returned by tools/call, resources/read and prompts/get",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tools",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated tool names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-resources",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated resource names or URIs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-prompts",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated prompt names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/mcp/2025-06-18": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2025-06-18 (Streamable HTTP)",
+        "parameters": [
+          {
+            "name": "MCP-Protocol-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "2025-06-18"
+            }
+          },
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "application/json, text/event-stream"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Text returned by tools/call, resources/read and prompts/get",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tools",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated tool names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-resources",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated resource names or URIs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-prompts",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated prompt names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/mcp/2025-11-25": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2025-11-25 (Streamable HTTP)",
+        "parameters": [
+          {
+            "name": "MCP-Protocol-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "2025-11-25"
+            }
+          },
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "application/json, text/event-stream"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Text returned by tools/call, resources/read and prompts/get",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tools",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated tool names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-resources",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated resource names or URIs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-prompts",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated prompt names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/mcp/2026-07-28": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2026-07-28 (stateless)",
+        "parameters": [
+          {
+            "name": "Accept",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "application/json, text/event-stream"
+            }
+          },
+          {
+            "name": "MCP-Protocol-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "2026-07-28"
+            }
+          },
+          {
+            "name": "Mcp-Method",
+            "in": "header",
+            "required": true,
+            "description": "Must equal the JSON-RPC method",
+            "schema": {
+              "type": "string",
+              "default": "tools/list"
+            }
+          },
+          {
+            "name": "Mcp-Name",
+            "in": "header",
+            "required": false,
+            "description": "Required for tools/call, resources/read and prompts/get",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Text returned by tools/call, resources/read and prompts/get",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tools",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated tool names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-resources",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated resource names or URIs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-prompts",
+            "in": "header",
+            "required": false,
+            "description": "Comma-separated prompt names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/list",
+                "params": {
+                  "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/a2a/.well-known/agent-card.json": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A agent card (no credentials needed)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/a2a": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A JSON-RPC (1.0 with A2A-Version: 1.0, otherwise 0.3)",
+        "parameters": [
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": false,
+            "description": "1.0 for 1.0 method names",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "SendMessage",
+                "params": {
+                  "message": {
+                    "messageId": "m1",
+                    "role": "ROLE_USER",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/a2a/message:send": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A send message (HTTP+JSON)",
+        "parameters": [
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "message": {
+                  "messageId": "m1",
+                  "role": "ROLE_USER",
+                  "parts": [
+                    {
+                      "text": "Hi"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/a2a/message:stream": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A streaming message (HTTP+JSON)",
+        "parameters": [
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "message": {
+                  "messageId": "m1",
+                  "role": "ROLE_USER",
+                  "parts": [
+                    {
+                      "text": "Hi"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/a2a/tasks": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A list tasks",
+        "parameters": [
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/a2a/tasks/{id}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A get task (any id starting with task-)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/a2a/tasks/{id}:cancel": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A cancel task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/ai/a2a/tasks/{id}:subscribe": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A subscribe to task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A subscribe to task",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/ai/a2a/extendedAgentCard": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A extended agent card",
+        "parameters": [
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/agui": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "AG-UI run (SSE)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "threadId": "t1",
+                "runId": "r1",
+                "messages": [
+                  {
+                    "id": "1",
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/mistral": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Mistral chat completion (short form)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "mistral-small-latest",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI chat completion (short form)",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "gpt-4o",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/v1/chat/completions": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI v1 chat completion",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "gpt-4o",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Hi"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/v1/responses": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI v1 responses",
+        "parameters": [
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "gpt-4o",
+                "input": "Hi"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/v1/embeddings": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI v1 embeddings",
+        "parameters": [
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "model": "text-embedding-3-small",
+                "input": "Hi",
+                "dimensions": 8
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/v1/images/generations": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI v1 image generation",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "prompt": "a logo",
+                "response_format": "url"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/v1/models": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI v1 model list",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/azure/openai/v1/models/{model}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Azure OpenAI v1 model",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/mistral/v1/models/{model}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Mistral model",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini model list (v1)",
+        "parameters": [
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models/{model}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini model (v1)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models/{model}:generateContent": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini generateContent (v1)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models/{model}:streamGenerateContent": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini streaming (v1)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-response",
+            "in": "header",
+            "required": false,
+            "description": "Response text (max 4096 bytes, may be percent-encoded)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-call",
+            "in": "header",
+            "required": false,
+            "description": "Answer with a call to this tool",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-tool-arguments",
+            "in": "header",
+            "required": false,
+            "description": "JSON object of arguments for echo-tool-call",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          },
+          {
+            "name": "alt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sse"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models/{model}:countTokens": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini token count (v1)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-usage",
+            "in": "header",
+            "required": false,
+            "description": "Reported token usage as <input>,<output>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "contents": [
+                  {
+                    "role": "user",
+                    "parts": [
+                      {
+                        "text": "Hi"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models/{model}:embedContent": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini embedding (v1)",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "content": {
+                  "parts": [
+                    {
+                      "text": "Hi"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/mcp/2024-11-05/sse": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "MCP 2024-11-05: open the SSE stream (alias)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/a2a/.well-known/agent.json": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A agent card (older file name)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        }
+      }
+    },
+    "/ai/a2a/tasks/{id}/pushNotificationConfigs": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A list push notification configs (refused)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Push notifications are not supported"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A create push notification config (refused)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Push notifications are not supported"
+          }
+        }
+      }
+    },
+    "/ai/a2a/tasks/{id}/pushNotificationConfigs/{config}": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A get push notification config (refused)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "config",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Push notifications are not supported"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "A2A delete push notification config (refused)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "config",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "default": "1.0"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Push notifications are not supported"
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1beta/models/{model}:batchEmbedContents": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini batch embedding",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "requests": [
+                  {
+                    "content": {
+                      "parts": [
+                        {
+                          "text": "Hi"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ai/llm/gemini/v1/models/{model}:batchEmbedContents": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Gemini batch embedding",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-latency",
+            "in": "header",
+            "required": false,
+            "description": "Delay in ms, or a range such as 200-800 (max 30000)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "echo-status",
+            "in": "header",
+            "required": false,
+            "description": "Answer with this error status (400–599) in the protocol's error format",
+            "schema": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Request is not compliant or a header is out of range"
+          },
+          "413": {
+            "description": "Body exceeds LEYWN_AI_MAX_BODY_BYTES"
+          },
+          "503": {
+            "description": "Too many delayed requests or open streams"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {
+                "requests": [
+                  {
+                    "content": {
+                      "parts": [
+                        {
+                          "text": "Hi"
+                        }
+                      ]
+                    }
+                  }
+                ]
               }
             }
           }

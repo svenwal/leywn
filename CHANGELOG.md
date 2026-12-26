@@ -2,6 +2,36 @@
 
 All notable changes to Leywn are documented in this file.
 
+## [1.2.0] - 2026-12-26
+
+AI mocking: canned servers for the common AI protocols, for testing clients, agents and gateways without a model or an API bill.
+
+  ### Added
+  - **LLM providers** under `/ai/llm/{openai,azure,mistral,anthropic,gemini,ollama}`: chat with streaming and tool calls, the OpenAI Responses API, embeddings, image generation (always the Leywn logo), token counting and model lists
+  - **MCP** under `/ai/mcp/{version}` for `2024-11-05`, `2025-03-26`, `2025-06-18`, `2025-11-25` and `2026-07-28`
+  - **A2A** under `/ai/a2a`: 1.0 (JSON-RPC and HTTP+JSON) and 0.3 (JSON-RPC)
+  - **AG-UI** under `/ai/agui`
+  - **Prefixes** `/ai/jwt/…`, `/ai/key-auth/…` and `/ai/x402/…` (mock x402 v2 payment exchange, plus `/ai/x402/resource`)
+  - **Control headers** `echo-response`, `echo-latency`, `echo-status`, `echo-tool-call`, `echo-tool-arguments`, `echo-usage`, `echo-tools`, `echo-resources`, `echo-prompts`, `echo-x402-amount`
+  - **Strict protocol validation**, on by default; `LEYWN_STRICT_AI_VALIDATION=false` switches it off
+  - **AI-only OpenAPI** at `/openapi-ai.json` with its own Swagger UI at `/docs/ai`
+  - An AI folder in the Insomnia collection
+
+  ### Security
+  - Request bodies on `/ai` are capped (`LEYWN_AI_MAX_BODY_BYTES`, 256 KiB) and limited to 64 levels of nesting; echoed text, header lists, tool arguments, token counts and latency are all bounded
+  - Embedding responses are capped at 65 536 values, images at 4, chat choices at 8, JSON-RPC batches at 20, so a small request cannot produce a large response
+  - The one stateful transport (MCP `2024-11-05`) limits open streams (`LEYWN_AI_MAX_SSE_STREAMS`), their lifetime (`LEYWN_AI_SSE_TTL_SECONDS`) and their backlog
+  - Added latency shares the existing `LEYWN_MAX_CONCURRENT_DELAYS` ceiling
+  - A2A push notifications are refused, so the server never calls a caller-supplied URL
+  - The x402 mock quotes a test network and a burn address; it verifies no signature and settles nothing
+
+  ### Changed
+  - `/openapi.json` is pretty-printed like other JSON responses
+  - Both listeners reset the idle timeout when they send (`reset_idle_timeout_on_send`), so server-sent event streams stay open
+  - Version bumped to `1.2.0`
+
+---
+
 ## [1.1.1] - 2026-11-03
 
 A fix release: the `1.1.0` Docker image aborts at startup on Intel CPUs with AMX (Sapphire Rapids and later, which includes GitHub Actions runners and many current cloud VMs). It also makes every generated JSON and XML response pretty-printed.

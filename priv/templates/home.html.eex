@@ -79,6 +79,7 @@
     <p>Leywn is the last demo backend you will ever need. Whether you are building a new API client, stress-testing a retry strategy, demonstrating an integration, or just need a quick echo server for a workshop — Leywn has you covered with a single <code>docker run</code>.</p>
     <p>Every endpoint is purposefully designed: mirror your requests with <code>/echo</code>, simulate network latency with <code>/delay</code>, stream chunked responses with <code>/stream</code>, test all your auth flows, generate random data, hash and encode payloads, and more. Zero dependencies to manage, zero state to worry about, and everything tunable via <code>LEYWN_</code> environment variables.</p>
     <p>Need a REST API with data behind it? Drop a JSON file into a folder under <code>/mocks</code> and Leywn serves it as a full CRUD API — with its own generated OpenAPI, linked below.</p>
+    <p>Testing AI clients or gateways? LLM, MCP, A2A and AG-UI mocks live under <code>/ai</code>, with their own <a href="/docs/ai">slimmed-down documentation</a> (<a href="/openapi-ai.json">OpenAPI</a>).</p>
 <%= if mock_links != [] do %>
     <div class="leywn-mocks">
       <h2>Mock APIs</h2>

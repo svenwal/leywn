@@ -36,7 +36,11 @@ defmodule Leywn.Application do
     "LEYWN_MOCK_MAX_COLLECTIONS",
     "LEYWN_MOCK_MAX_DEPTH",
     "LEYWN_MOCK_MAX_KEYS",
-    "LEYWN_MOCK_MAX_FILTERS"
+    "LEYWN_MOCK_MAX_FILTERS",
+    "LEYWN_STRICT_AI_VALIDATION",
+    "LEYWN_AI_MAX_BODY_BYTES",
+    "LEYWN_AI_MAX_SSE_STREAMS",
+    "LEYWN_AI_SSE_TTL_SECONDS"
   ]
 
   # Values for these vars are PEM blobs — show presence only, never the content.
@@ -59,19 +63,32 @@ defmodule Leywn.Application do
 
     max_connections = 1_000
 
+    # Without this Cowboy closes a connection the client has been silent on for
+    # 60 seconds, which for a server-sent event stream is the normal case.
+    protocol_options = [reset_idle_timeout_on_send: true]
+
     children = [
       Leywn.Sleepers,
       Leywn.Mock.Store,
       Leywn.Mock.RateLimit,
+      {Registry, keys: :unique, name: Leywn.AI.Sessions},
       {Plug.Cowboy,
        scheme: :http,
        plug: Leywn.Router,
-       options: [port: port, transport_options: [max_connections: max_connections]]},
+       options: [
+         port: port,
+         transport_options: [max_connections: max_connections],
+         protocol_options: protocol_options
+       ]},
       {Plug.Cowboy,
        scheme: :https,
        plug: Leywn.Router,
        options:
-         [port: tls_port, transport_options: [max_connections: max_connections]] ++ tls_opts}
+         [
+           port: tls_port,
+           transport_options: [max_connections: max_connections],
+           protocol_options: protocol_options
+         ] ++ tls_opts}
     ]
 
     opts = [strategy: :one_for_one, name: Leywn.Supervisor]
