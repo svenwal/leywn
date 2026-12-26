@@ -40,17 +40,18 @@
       gap: 1.5rem;
       }
     .leywn-header span { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.5px; }
-    .leywn-header .leywn-actions { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+    .leywn-header .leywn-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
     .leywn-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.85rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
     .leywn-btn-gh { background: #24292f; color: #fff; border: 1px solid rgba(255,255,255,0.15); }
+    .leywn-btn-docs { background: #6C5CE7; color: #fff; border: 1px solid rgba(255,255,255,0.15); }
     .leywn-btn-dh { background: #1d63ed; color: #fff; border: 1px solid rgba(255,255,255,0.15); }
     .leywn-btn:hover { opacity: 0.85; }
     .leywn-hero {
       background: #EDE7FF;
-      color: #0B1020; padding: 1.5rem 3rem 2.5rem; border-top: 1px solid rgba(255,255,255,0.08); }
-    .leywn-hero p { margin: 0 0 0.6rem; opacity: 0.85; font-size: 1.05rem; }
-    .leywn-hero code { background: rgba(255,255,255,0.12); padding: 0.15em 0.4em; border-radius: 3px; font-size: 0.9em; }
-    .leywn-mocks { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid rgba(11,16,32,0.15); }
+      color: #0B1020; padding: 1rem 3rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.08); }
+    .leywn-hero p { margin: 0 0 0.3rem; font-size: 1.05rem; }
+    .leywn-links a { color: #4b3bc4; font-weight: 600; }
+    .leywn-mocks { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid rgba(11,16,32,0.15); }
     .leywn-mocks h2 { margin: 0 0 0.5rem; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.6; }
     .leywn-mocks ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .leywn-mocks a { display: inline-block; padding: 0.35rem 0.8rem; border-radius: 6px; background: #1a1a2e; color: #EDE7FF; text-decoration: none; font-size: 0.9rem; font-weight: 600; }
@@ -62,6 +63,7 @@
     <img src="/image/png" alt="Leywn logo" style="height:56px;">
     <span>Last Echo You Will Need</span>
     <div class="leywn-actions">
+      <a href="https://docs.leywn.org" target="_blank" rel="noopener" class="leywn-btn leywn-btn-docs">Docs</a>
       <a href="https://github.com/svenwal/leywn" target="_blank" rel="noopener" class="leywn-btn leywn-btn-gh">
         <svg height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 012-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         GitHub
@@ -76,10 +78,8 @@
     </div>
   </div>
   <div class="leywn-hero">
-    <p>Leywn is the last demo backend you will ever need. Whether you are building a new API client, stress-testing a retry strategy, demonstrating an integration, or just need a quick echo server for a workshop — Leywn has you covered with a single <code>docker run</code>.</p>
-    <p>Every endpoint is purposefully designed: mirror your requests with <code>/echo</code>, simulate network latency with <code>/delay</code>, stream chunked responses with <code>/stream</code>, test all your auth flows, generate random data, hash and encode payloads, and more. Zero dependencies to manage, zero state to worry about, and everything tunable via <code>LEYWN_</code> environment variables.</p>
-    <p>Need a REST API with data behind it? Drop a JSON file into a folder under <code>/mocks</code> and Leywn serves it as a full CRUD API — with its own generated OpenAPI, linked below.</p>
-    <p>Testing AI clients or gateways? LLM, MCP, A2A and AG-UI mocks live under <code>/ai</code>, with their own <a href="/docs/ai">slimmed-down documentation</a> (<a href="/openapi-ai.json">OpenAPI</a>, <a href="/request-collection/ai">Insomnia</a>). Agents can use Leywn itself through the MCP server at <code>/mcp</code>.</p>
+    <p>Leywn is an all-in-one demo and test backend for APIs, HTTP services and AI protocols.</p>
+    <p class="leywn-links"><a href="https://docs.leywn.org">Documentation</a> · <a href="/docs/ai">AI endpoints</a></p>
 <%= if mock_links != [] do %>
     <div class="leywn-mocks">
       <h2>Mock APIs</h2>

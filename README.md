@@ -3,8 +3,11 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/svenwal/leywn/ci.yml?label=CI)](https://github.com/svenwal/leywn/actions/workflows/ci.yml)
 [![Docker Hub](https://img.shields.io/docker/pulls/svenwal/leywn)](https://hub.docker.com/r/svenwal/leywn)
 [![Live](https://img.shields.io/badge/live-leywn.org-blue)](https://leywn.org)
+[![Docs](https://img.shields.io/badge/docs-docs.leywn.org-6C5CE7)](https://docs.leywn.org)
 
 Leywn is an all-in-one demo/test backend for APIs and HTTP services. It gives you a single deployable service that echoes requests, enforces every common authentication scheme, returns arbitrary HTTP status codes, generates random data, serves mock REST APIs from plain JSON files, and hosts a live Swagger UI — so you can test clients, proxies, load balancers, and API gateways without standing up any real backend.
+
+**Documentation: <https://docs.leywn.org>**
 
 ---
 
@@ -75,7 +78,7 @@ docker run -p 4000:4000 -p 4443:4443 svenwal/leywn:latest
 
 ```bash
 git clone https://github.com/svenwal/leywn.git
-cd leywn/Leywn/leywn
+cd leywn
 docker build -t leywn .
 docker run -p 4000:4000 -p 4443:4443 leywn
 ```
@@ -113,7 +116,7 @@ Prerequisites: [Elixir 1.18+](https://elixir-lang.org/install.html) and Erlang/O
 
 ```bash
 git clone https://github.com/svenwal/leywn.git
-cd leywn/Leywn/leywn
+cd leywn
 mix deps.get
 mix run --no-halt
 ```
@@ -630,7 +633,7 @@ curl -o logo.svg http://localhost:4000/image/svg
 
 ```
 GET /image/color/{rgb}                  # 64×64 PNG
-GET /image/color/{rgb}/{width}/{height} # custom size, max 4096×4096
+GET /image/color/{rgb}/{width}/{height} # custom size, max 4096 per side and 1 048 576 pixels
 ```
 
 `{rgb}` accepts 3-char (`f00`), 6-char (`ff0000`), or 8-char RGBA (`ff0000cc`) hex strings.

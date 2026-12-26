@@ -13777,5 +13777,9 @@
         "description": "Injected error status code"
       }
     }
+  },
+  "externalDocs": {
+    "description": "Leywn documentation",
+    "url": "https://docs.leywn.org"
   }
 }

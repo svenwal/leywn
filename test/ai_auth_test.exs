@@ -207,6 +207,7 @@ defmodule Leywn.AISlimOpenAPITest do
   test "the slim documentation page points at the slim document" do
     assert get("/docs/ai").resp_body =~ "url: '/openapi-ai.json'"
     assert get("/docs").resp_body =~ "/docs/ai"
+    assert get("/docs").resp_body =~ "https://docs.leywn.org"
     assert post("/openapi-ai.json", %{}).status == 404
   end
 end
