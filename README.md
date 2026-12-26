@@ -212,7 +212,7 @@ Serves an HTML page with a [Swagger UI](https://swagger.io/tools/swagger-ui/) lo
 open http://localhost:4000
 ```
 
-Every request in both collections has an after-response script that checks the result, so **Run collection** in Insomnia (or `inso run collection`) works as a smoke test. The full run makes more writes to the mock APIs than once a minute comfortably allows; raise `LEYWN_MOCK_WRITE_RATE_LIMIT` if you repeat it in quick succession.
+Every request in both collections has an after-response script that checks the result, so **Run collection** in Insomnia (or `inso run collection`) works as a smoke test. With the bundled mocks, a run of the full collection makes 27 writes, so a third run within a minute hits the default write rate limit (`LEYWN_MOCK_WRITE_RATE_LIMIT`, 60).
 
 `/openapi.json` lists the origin the page was loaded from as its first server entry, so "Try it out" always calls back to the same host — plus any `LEYWN_EXTERNAL_*` URLs you configure. `/request-collection` is served as a download and its `base_url` environment variable is derived the same way.
 
