@@ -1,6 +1,11 @@
 name: CI
 
 on:
+  # The release workflow runs these same checks before it publishes.
+  workflow_call:
+  # Advisories appear without any change here, so look once a week too.
+  schedule:
+    - cron: "17 5 * * 1"
   push:
     branches: ["**"]
   pull_request:
@@ -16,10 +21,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # `docker build --target test` only runs the RUN layers, so on its own it
       # checks formatting and never executes a single test — CMD is not run during
@@ -36,3 +41,6 @@ jobs:
 
       - name: Run test suite
         run: docker run --rm leywn-test:ci mix test
+
+      - name: Check dependencies for security advisories and retirements
+        run: docker run --rm leywn-test:ci mix hex.audit

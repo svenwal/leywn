@@ -40,6 +40,7 @@ defmodule Leywn.Application do
     "LEYWN_STRICT_AI_VALIDATION",
     "LEYWN_MCP_SERVER",
     "LEYWN_AI_MAX_BODY_BYTES",
+    "LEYWN_BODY_TIMEOUT_MS",
     "LEYWN_AI_MAX_SSE_STREAMS",
     "LEYWN_AI_SSE_TTL_SECONDS"
   ]
@@ -57,6 +58,7 @@ defmodule Leywn.Application do
     # Leywn.Mock.Loader. Doing it before the listeners start means the first
     # request already finds them published.
     mocks = Leywn.Mock.Loader.load_all()
+    Leywn.Spec.warm()
 
     port = Application.get_env(:leywn, :port, 4000)
     tls_port = Application.get_env(:leywn, :tls_port, 4443)

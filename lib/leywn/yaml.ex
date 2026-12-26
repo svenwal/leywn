@@ -26,7 +26,7 @@ defmodule Leywn.YAML do
     map
     |> Enum.sort_by(fn {k, _} -> to_string(k) end)
     |> Enum.map_join("\n", fn {k, v} ->
-      key = to_string(k)
+      key = quote_key(to_string(k))
 
       case v do
         v when (is_map(v) and map_size(v) > 0) or (is_list(v) and v != []) ->
@@ -45,8 +45,8 @@ defmodule Leywn.YAML do
 
     Enum.map_join(list, "\n", fn item ->
       case item do
-        m when is_map(m) and map_size(m) > 0 ->
-          # Render map at child_indent, then re-prefix lines:
+        m when (is_map(m) and map_size(m) > 0) or (is_list(m) and m != []) ->
+          # Render the collection at child_indent, then re-prefix lines:
           # first line: "- key: val" (strip child indent, add "- ")
           # other lines: "  key: val" (strip child indent, add "  ")
           inner = serialize(m, child_indent)
@@ -97,6 +97,13 @@ defmodule Leywn.YAML do
     "'"
   ]
   @yaml_reserved_words ~w(true false null yes no on off)
+
+  # Ordinary keys stay bare; anything that could be read as structure is quoted.
+  defp quote_key(key) do
+    if key =~ ~r/\A[A-Za-z_][A-Za-z0-9_.\- ]*(?<! )\z/ and key not in @yaml_reserved_words,
+      do: key,
+      else: ~s("#{escape(key)}")
+  end
 
   defp quote_str(""), do: "\"\""
 

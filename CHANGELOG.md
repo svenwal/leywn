@@ -28,6 +28,20 @@ AI mocking: canned servers for the common AI protocols, for testing clients, age
   - MCP server tools run as in-process requests to the existing endpoints, so their size limits, rate limits and read-only mode apply; names are checked before they become path segments; a browser `Origin` other than `LEYWN_CORS_ORIGIN` is refused
   - The x402 mock quotes a test network and a burn address; it verifies no signature and settles nothing
 
+  Also fixed, all present in 1.1.1 unless noted:
+
+  - **Memory exhaustion from nested JWT claims** — `/auth/jwt` and `/auth/jwt/exchange` pretty-printed claims of any depth, turning a few kilobytes into megabytes. Tokens nested more than 64 levels are now refused
+  - **Memory exhaustion from YAML aliases** — a few hundred bytes to `/format/yaml` expanded before the node budget applied (`yaml_elixir` 2.13.1)
+  - **Memory exhaustion from pipelined data** — bytes sent behind a delayed request were buffered without limit (`cowboy` 2.23.0)
+  - **Slow uploads held connections** — an upload that never finished was never timed out. A body now has `LEYWN_BODY_TIMEOUT_MS` (10 s) to arrive, or the request is answered `408`; a connection whose body nothing read is closed after the response
+  - **OpenAPI documents are built once** — concurrent downloads of `/openapi.json` could exhaust memory, a regression in unreleased 1.2.0 work
+  - Query parameters nested too deeply answer `400` and are logged, instead of an unlogged `500`
+  - `/format/yaml` kept nested lists out of shape, and did not quote keys containing YAML syntax
+  - Dependencies with published advisories upgraded: `cowboy` 2.23.0, `cowlib` 2.24.0, `plug` 1.21.0, `plug_crypto` 2.2.1, `yaml_elixir` 2.13.1. Also `ranch` 2.5.0, `telemetry` 1.4.3, Erlang/OTP 29.2.1, Elixir 1.20.5, Alpine 3.24.4 and Swagger UI 5.36.0
+  - The release workflow runs the tests before publishing, CI fails on a dependency advisory and checks weekly, and GitHub Actions are pinned to commits
+
+  Per-client connection limits are not part of Leywn: put a reverse proxy in front of an instance that is open to the internet.
+
   ### Changed
   - `/openapi.json` is pretty-printed like other JSON responses
   - Both listeners reset the idle timeout when they send (`reset_idle_timeout_on_send`), so server-sent event streams stay open

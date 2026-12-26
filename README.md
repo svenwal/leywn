@@ -147,6 +147,7 @@ All settings are controlled through environment variables.
 | `LEYWN_MCP_SERVER` | `true` | Set to `false` to remove the [MCP server](#mcp--leywn-as-an-mcp-server) at `/mcp` |
 | `LEYWN_STRICT_AI_VALIDATION` | `true` | Set to `false` to accept AI requests that do not comply with their protocol (see [/ai](#ai--ai-protocol-mocks)) |
 | `LEYWN_AI_MAX_BODY_BYTES` | `262144` | Maximum request body on `/ai` endpoints (256 KiB) |
+| `LEYWN_BODY_TIMEOUT_MS` | `10000` | Time a request body has to arrive completely, otherwise `408` |
 | `LEYWN_AI_MAX_SSE_STREAMS` | `100` | Maximum open MCP `2024-11-05` streams |
 | `LEYWN_AI_SSE_TTL_SECONDS` | `300` | Lifetime of an MCP `2024-11-05` stream |
 | `LEYWN_EXTERNAL_HTTP_URL` | _(unset)_ | Public HTTP base URL when running behind a reverse proxy; used in the OpenAPI `servers` list and the Insomnia collection |
@@ -1228,6 +1229,7 @@ lib/
     ├── router.ex        # Plug.Router — all route definitions and home page HTML
     ├── echo.ex          # Builds the echo response map from a Plug.Conn
     ├── body.ex          # Reads and inspects the request body
+    ├── close_unread_body.ex # ends the connection when a body was not read
     ├── auth.ex          # All authentication handlers (basic, api-key, jwt, mtls)
     ├── mtls.ex          # Generates CA / server / client certificates at startup
     ├── chaos.ex         # Chaos engineering: random error/mangled/latency injection
@@ -1239,6 +1241,7 @@ lib/
     ├── hash.ex          # POST body hashing (SHA-256, MD5)
     ├── yaml.ex          # Minimal pure-Elixir YAML emitter
     ├── shape.ex         # Depth limits for caller-supplied structures
+    ├── spec.ex      # the OpenAPI documents, built once
     ├── sleepers.ex      # Caps how many requests may be sleeping (/delay, chaos latency) at once
     ├── cors.ex          # CORS plug — adds Access-Control-* headers
     ├── request_logger.ex# Structured request logging to stdout

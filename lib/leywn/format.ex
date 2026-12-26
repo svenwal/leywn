@@ -26,14 +26,24 @@ defmodule Leywn.Format do
 
   @yaml_max_bytes 16_384
 
+  # YAML aliases let a few kilobytes describe an enormous document (each level
+  # of `*a` references the previous one several times over). The parser shares
+  # the structure, but re-emitting it expands every reference, so the parsed
+  # result is measured under a node budget before anything is written out.
+  @yaml_max_nodes 10_000
+  @yaml_max_depth 64
+
   @doc "Pretty-format a YAML body (max #{@yaml_max_bytes} bytes)."
   def yaml(body) do
     if byte_size(body) > @yaml_max_bytes do
       {:error, "YAML input too large (max #{@yaml_max_bytes} bytes)"}
     else
       try do
-        case YamlElixir.read_from_string(body) do
+        # The parser expands aliases itself and by default allows a million
+        # nodes, tens of megabytes per request. Stop it near our own budget.
+        case YamlElixir.read_from_string(body, max_nodes: 2 * @yaml_max_nodes) do
           {:ok, data} -> yaml_result(data)
+          {:error, %{type: :max_nodes_exceeded}} -> yaml_too_complex()
           {:error, _} -> {:error, "invalid YAML input"}
         end
       rescue
@@ -44,20 +54,17 @@ defmodule Leywn.Format do
     end
   end
 
-  # YAML aliases let a few kilobytes describe an enormous document (each level
-  # of `*a` references the previous one several times over). The parser shares
-  # the structure, but re-emitting it expands every reference, so the parsed
-  # result is measured under a node budget before anything is written out.
-  @yaml_max_nodes 10_000
-  @yaml_max_depth 64
-
   defp yaml_result(data) do
     if match?({:ok, _}, spend(data, 0, @yaml_max_nodes)) do
       {:ok, "application/yaml", Leywn.YAML.encode(data)}
     else
-      {:error, "YAML input too complex (max #{@yaml_max_nodes} nodes, #{@yaml_max_depth} levels)"}
+      yaml_too_complex()
     end
   end
+
+  defp yaml_too_complex,
+    do:
+      {:error, "YAML input too complex (max #{@yaml_max_nodes} nodes, #{@yaml_max_depth} levels)"}
 
   defp spend(_value, depth, budget) when budget <= 0 or depth > @yaml_max_depth, do: :over
 

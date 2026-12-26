@@ -5,10 +5,43 @@ defmodule Leywn.Router do
   # The logger runs first: Leywn.CORS halts OPTIONS preflights, so anything
   # registered after it would never see — and never log — a preflight request.
   plug(Leywn.RequestLogger)
+  plug(Leywn.CloseUnreadBody)
   plug(Leywn.CORS)
   plug(:set_server_header)
   plug(:match)
   plug(:dispatch)
+
+  # A raised exception bypasses the plugs' callbacks, so without this it became a
+  # bare 500 that no log line recorded. Unlike Plug.ErrorHandler this does not
+  # re-raise client errors: that kills the request process and leaves the
+  # connection open.
+  def call(conn, opts) do
+    super(conn, opts)
+  rescue
+    error in Plug.Conn.WrapperError ->
+      status = Plug.Exception.status(error.reason)
+      conn = answer_error(error.conn, status)
+
+      if status >= 500, do: Plug.Conn.WrapperError.reraise(error)
+      conn
+  end
+
+  defp answer_error(conn, status) do
+    receive do
+      # Too late to answer: the response is already on its way.
+      {:plug_conn, :sent} ->
+        send(self(), {:plug_conn, :sent})
+        conn
+    after
+      0 ->
+        error = if status == 408, do: "request_timeout", else: "request_failed"
+
+        conn
+        |> Leywn.CloseUnreadBody.close()
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.send_resp(status, Jason.encode!(%{error: error}, pretty: true))
+    end
+  end
 
   get "/" do
     if System.get_env("LEYWN_ECHO_ON_HOME") == "true" do
@@ -48,11 +81,11 @@ defmodule Leywn.Router do
   end
 
   get "/openapi.json" do
-    send_spec(conn, Leywn.AI.OpenAPI.expand(main_spec(conn)))
+    send_spec(conn, :full)
   end
 
   get "/openapi-ai.json" do
-    send_spec(conn, Leywn.AI.OpenAPI.ai_only(main_spec(conn)))
+    send_spec(conn, :ai)
   end
 
   get "/docs/ai" do
@@ -557,7 +590,7 @@ defmodule Leywn.Router do
   defp handle_format(conn, fun) do
     max_body = Application.get_env(:leywn, :echo_max_body_bytes, 65_536)
 
-    case Plug.Conn.read_body(conn, length: max_body) do
+    case Leywn.Body.receive_body(conn, max_body) do
       {:ok, body, conn} ->
         case fun.(body) do
           {:ok, content_type, result} ->
@@ -598,17 +631,10 @@ defmodule Leywn.Router do
     )
   end
 
-  defp main_spec(conn) do
-    Application.app_dir(:leywn, "priv/openapi.json")
-    |> File.read!()
-    |> Jason.decode!()
-    |> Map.put("servers", Leywn.Servers.servers(conn))
-  end
-
-  defp send_spec(conn, spec) do
+  defp send_spec(conn, variant) do
     conn
     |> Plug.Conn.put_resp_content_type("application/json")
-    |> Plug.Conn.send_resp(200, Jason.encode!(spec, pretty: true))
+    |> Plug.Conn.send_resp(200, Leywn.Spec.render(variant, Leywn.Servers.servers(conn)))
   end
 
   defp collection_url(conn), do: Leywn.Servers.base_url(conn) <> "/request-collection"

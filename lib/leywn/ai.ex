@@ -189,7 +189,7 @@ defmodule Leywn.AI do
   defp read_json(conn, %{method: method} = req) when method in ~w(POST PUT PATCH) do
     max = max_body_bytes()
 
-    case read_body(conn, length: max, read_length: 65_536) do
+    case Leywn.Body.receive_body(conn, max) do
       {:ok, raw, conn} -> decode(conn, %{req | raw: raw})
       {:more, _, _} -> {:error, 413, "Request body exceeds #{max} bytes"}
       {:error, _} -> {:error, 400, "Could not read the request body"}

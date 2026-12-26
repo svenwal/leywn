@@ -1,6 +1,8 @@
 defmodule Leywn.Auth do
   import Plug.Conn
 
+  @max_jwt_depth 64
+
   def handle_basic(conn, expected_user, expected_pass) do
     case check_basic(conn, expected_user, expected_pass) do
       {:ok, auth_data} ->
@@ -75,6 +77,10 @@ defmodule Leywn.Auth do
 
   defp secure_equal?(_, _), do: false
 
+  # Claims are pretty-printed back to the caller, and indentation grows with
+  # every level: a small, deeply nested token would produce a huge response.
+  defp shallow?(term), do: not Leywn.Shape.deeper_than?(term, @max_jwt_depth)
+
   @doc false
   def check_jwt(conn) do
     with [auth | _] <- get_req_header(conn, "authorization"),
@@ -84,7 +90,8 @@ defmodule Leywn.Auth do
          {:ok, payload_json} <- base64url_decode(payload_b64),
          {:ok, jwt_header} <- Jason.decode(header_json),
          {:ok, claims} <- Jason.decode(payload_json),
-         true <- is_map(claims) and is_map(jwt_header) do
+         true <- is_map(claims) and is_map(jwt_header),
+         true <- shallow?(jwt_header) and shallow?(claims) do
       {:ok, %{authenticated: true, auth_type: "jwt", jwt_header: jwt_header, claims: claims}}
     else
       _ -> {:error, :unauthorized}
@@ -129,7 +136,7 @@ defmodule Leywn.Auth do
   # RFC 8693 — OAuth 2.0 Token Exchange
   # https://datatracker.ietf.org/doc/html/rfc8693
   defp handle_rfc8693_exchange(conn) do
-    with {:ok, body, conn} <- Plug.Conn.read_body(conn, length: 65_536),
+    with {:ok, body, conn} <- Leywn.Body.receive_body(conn, 65_536),
          {:ok, params} <- decode_form(body),
          {:grant_type, "urn:ietf:params:oauth:grant-type:token-exchange"} <-
            {:grant_type, Map.get(params, "grant_type")},
@@ -234,7 +241,8 @@ defmodule Leywn.Auth do
     with [_header_b64, payload_b64, _sig] <- String.split(token, "."),
          {:ok, payload_json} <- base64url_decode(payload_b64),
          {:ok, claims} <- Jason.decode(payload_json),
-         true <- is_map(claims) do
+         true <- is_map(claims),
+         true <- shallow?(claims) do
       {:ok, claims}
     else
       _ -> {:error, :invalid_jwt}

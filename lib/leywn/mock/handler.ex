@@ -568,7 +568,7 @@ defmodule Leywn.Mock.Handler do
   defp read_json_object(conn) do
     max = Config.max_body_bytes()
 
-    case read_body(conn, length: max, read_length: min(8_000, max(max, 1))) do
+    case Leywn.Body.receive_body(conn, max) do
       {:ok, body, conn} ->
         case decode_object(body) do
           {:ok, object} -> {:ok, conn, object}

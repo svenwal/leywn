@@ -37,11 +37,11 @@ defmodule Leywn.MixProject do
       # Pinned above the transitive floor plug_cowboy would accept: 1.20.3 is the
       # first release carrying all four 2026 plug fixes (multipart accumulation,
       # cookie attribute injection, unbounded temp files, quadratic query decoding).
-      {:plug, "~> 1.20.3"},
+      {:plug, "~> 1.21"},
       # Likewise above cowboy's own floor: 2.18.0/2.19.0 close the max_headers
       # bypass, the chunk-size and HPACK/QPACK decoding DoS and the SPDY zip bomb.
-      {:cowboy, "~> 2.20"},
-      {:cowlib, "~> 2.21"},
+      {:cowboy, "~> 2.23"},
+      {:cowlib, "~> 2.24"},
       {:jason, "~> 1.4"},
       {:xml_builder_ex, "~> 3.1"},
       # tz replaces tzdata: same IANA data, but pure Elixir with no runtime
